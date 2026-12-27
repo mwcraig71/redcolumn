@@ -1,37 +1,16 @@
-import { DEFAULT_STYLES, type Assembly, type MarkupStyle, type MarkupType, type TakeoffTemplate } from '@nb/markup';
+import type { Assembly } from '@nb/markup';
 import { starterGroups } from '../assemblies/starters';
 import { parseStandardFile, type DrawingStandard } from '../sheets/standards';
-import type { ToolChestItem } from '../workspace/profiles';
+import { bridgeElementsPack, bridgeQuantitiesPack } from './bridgePacks';
 import type { TradePack } from './pack';
+import { AUTHOR, stable, style, template, tool } from './packParts';
 
 /**
  * The packs the community library starts with, built from the app's own starter assemblies (in
- * metric) and the fictional Kestrel Road demo standard. Every record gets an id made from its
+ * metric) and the fictional Kestrel Road demo standard, plus the bridge packs (US units). Every record gets an id made from its
  * name, so adding a newer version of a pack updates what an older one added instead of doubling it.
  * Written out by `pnpm --filter @nb/web library:seed <folder>`.
  */
-
-const slug = (s: string) =>
-  s
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
-
-/** An assembly with ids from its name (and its items' names), under `prefix`. */
-function stable(prefix: string, a: Assembly): Assembly {
-  const id = `${prefix}-${slug(a.name)}`;
-  const used = new Set<string>();
-  return {
-    ...a,
-    id,
-    items: a.items.map((i) => {
-      let itemId = `${id}-${slug(i.name)}`;
-      for (let n = 2; used.has(itemId); n++) itemId = `${id}-${slug(i.name)}-${n}`;
-      used.add(itemId);
-      return { ...i, id: itemId };
-    }),
-  };
-}
 
 function starter(discipline: string, name: string): Assembly {
   const found = starterGroups('metric')
@@ -40,21 +19,6 @@ function starter(discipline: string, name: string): Assembly {
   if (!found) throw new Error(`No starter assembly "${name}" in ${discipline}`);
   return found;
 }
-
-const style = (type: MarkupType, stroke: string, fill: string | null = null): MarkupStyle => ({ ...DEFAULT_STYLES[type], stroke, ...(fill ? { fill, fillOpacity: 0.25 } : {}) });
-
-const tool = (type: MarkupType, label: string, s: MarkupStyle): ToolChestItem => ({ id: '', type, label, subject: label, style: s });
-
-/** A template for `assembly`, measured with `tool` and drawn in `s`. */
-const template = (id: string, name: string, toolType: MarkupType, assembly: Assembly, s: MarkupStyle, layer: string): TakeoffTemplate => ({
-  id,
-  name,
-  tool: toolType,
-  preset: { subject: name, layer, style: s },
-  assemblyId: assembly.id,
-});
-
-const AUTHOR = 'redcolumn';
 
 export function civilRoadsPack(standard: DrawingStandard): TradePack {
   const p = 'rc-civil-roads';
@@ -145,5 +109,7 @@ export function seedPacks(kestrelStandardFile: string): { file: string; id: stri
   return [
     { file: 'civil-roads.rctrade', id: 'civil-roads', pack: civilRoadsPack(standard) },
     { file: 'interior-partitions.rctrade', id: 'interior-partitions', pack: partitionsPack() },
+    { file: 'bridge-quantities-us.rctrade', id: 'bridge-quantities-us', pack: bridgeQuantitiesPack() },
+    { file: 'bridge-elements-us.rctrade', id: 'bridge-elements-us', pack: bridgeElementsPack() },
   ];
 }
